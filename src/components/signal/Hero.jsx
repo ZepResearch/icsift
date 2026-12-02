@@ -19,7 +19,7 @@ const isoDay = (day) => {
 // Full-bleed room photograph in green duotone. Place and date above a giant signal-yellow headline bottom-left;
 // bottom-right, the SDG wheel, the venue and the two actions.
 export default function Hero() {
-  const city = CONFERENCE.venue.location.trim().split(",")[0];
+  const city = CONFERENCE.venue.location;
 
   return (
     <section aria-labelledby="hero-title" className="relative isolate flex min-h-[calc(100svh-120px)] flex-col overflow-hidden text-[var(--signal)]">
@@ -45,7 +45,7 @@ export default function Hero() {
             </p>
             <p className="sig-display inline-flex items-center gap-3 border-2 border-[var(--signal)] px-4 py-2.5">
               <MapPin aria-hidden="true" className="h-[1em] w-[1em] shrink-0" strokeWidth={2} />
-              {city} | Hybrid
+              {city} 
             </p>
           </div>
           <h1 id="hero-title" className="sig-display sig-rise mt-5 text-[clamp(2.6rem,1rem+5vw,6rem)]" style={{ "--i": 1 }}>
