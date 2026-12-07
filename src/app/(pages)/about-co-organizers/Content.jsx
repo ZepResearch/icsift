@@ -61,6 +61,32 @@ const CO_ORGANIZERS = [
     history: "https://bulacandeped.com.ph/history/"
   }
 },
+  {
+    id: "89-plus-energy",
+    name: "89 Plus Energy Company Limited",
+    logo: "/co-org/89plusenergy.jpg",
+    about:
+      "89 Plus Energy Company Limited is a Bangkok-based energy and engineering consulting firm established in 2017 and led by Founder & CEO Dr. Bancha Yathip, who brings over 30 years of expertise in the energy sector. The company provides strategic consulting, project management, business matching, and industry event organization across Thailand and the ASEAN region, supporting both public and private stakeholders in renewable energy, smart grids, and sustainable infrastructure.",
+    vision:
+      "To be a leading energy and engineering advisory partner in Southeast Asia, accelerating the transition toward smart, resilient, and sustainable energy ecosystems.",
+    mission:
+      "To deliver innovative engineering consulting, utility modernization, and strategic business matching in renewable energy and smart infrastructure while fostering international collaboration through industry forums and knowledge-sharing events.",
+    mandate:
+      "89 Plus Energy Company Limited is dedicated to supporting energy transition planning, project supervision, and technical advisory across solar, wind, battery energy storage systems (BESS), microgrids, EV charging, and data center power infrastructure, alongside organizing regional technology conferences and professional training.",
+    culture: [
+      "Innovation and technological excellence",
+      "Cross-border industry collaboration",
+      "Climate-resilient and sustainable practices",
+      "Knowledge sharing and ecosystem building",
+    ],
+    competencies: [
+      "Energy & engineering consulting and project management",
+      "Renewable energy, smart grid, BESS, and microgrid advisory",
+      "Utility modernization and sustainable data center infrastructure",
+      "Regional event organization and B2B strategic business matching",
+    ],
+    contact: {},
+  },
   // {
   //   id: "ssc",
   //   name: "Sulu State College",

@@ -19,16 +19,20 @@ scheduleDates: {
     utcOffset: "+07:00",
     hours: ["09:00", "18:00"],
   },
-coOrganizers: [
- 
-   {
-    name: "Polytechnic University of the Philippines",
-    logo: "/co-org/PUTP.jpeg",
-  }, {
-    name: "Department of Education – Schools Division Office of Bulacan",
-    logo: "/co-org/bulacandeped.jpeg",
-  },
-],
+  coOrganizers: [
+    {
+      name: "Polytechnic University of the Philippines",
+      logo: "/co-org/PUTP.jpeg",
+    },
+    {
+      name: "Department of Education – Schools Division Office of Bulacan",
+      logo: "/co-org/bulacandeped.jpeg",
+    },
+    {
+      name: "89 Plus Energy Company Limited",
+      logo: "/co-org/89plusenergy.jpg",
+    },
+  ],
 
   // This conference's record in the Zep Research PocketBase ("Conference" collection). Submissions and
   // registrations link to it, and the dashboard reads the user's ICSIFT records by it.
