@@ -154,21 +154,9 @@ const CO_ORGANIZERS = [
   // },
 ];
 
-const withProtocol = (url) => (/^https?:\/\//.test(url) ? url : `https://${url}`);
-
-function contactRows({ website, email, phone, facebook }) {
-  return [
-    website && ["Website", website.replace(/^https?:\/\//, "").replace(/\/$/, ""), withProtocol(website)],
-    email && ["Email", email, `mailto:${email}`],
-    phone && ["Phone", phone, `tel:${phone.replace(/\s/g, "")}`],
-    facebook && ["Facebook", "Official page", withProtocol(facebook)],
-  ].filter(Boolean);
-}
-
-// One field per co-organiser, alternating cream and forest. Left (sticky): logo tile, name, values, contacts.
+// One field per co-organiser, alternating cream and forest. Left (sticky): logo tile, name, values.
 // Right: about, vision / mission / mandate as panels, then culture and competencies as bar lists.
 function OrganizerField({ org, tone }) {
-  const contacts = contactRows(org.contact);
   return (
     <Field tone={tone} id={org.id} labelledBy={`${org.id}-name`}>
       <div className={SPLIT}>
@@ -187,24 +175,6 @@ function OrganizerField({ org, tone }) {
                 </li>
               ))}
             </ul>
-          ) : null}
-          {contacts.length ? (
-            <dl data-enter style={{ "--i": 3 }} className="mt-8 grid gap-3 text-[16.5px]">
-              {contacts.map(([term, label, href]) => (
-                <div key={term}>
-                  <dt className="text-[15px] text-[var(--muted)]">{term}</dt>
-                  <dd className="min-w-0 break-words">
-                    <a
-                      href={href}
-                      className="sig-link font-semibold"
-                      {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    >
-                      {label}
-                    </a>
-                  </dd>
-                </div>
-              ))}
-            </dl>
           ) : null}
         </div>
 
