@@ -45,7 +45,8 @@ export function AuthProvider({ children }) {
         username: username || email,
         name,
         phone_no,
-        country,
+        // The users collection has no `country` field; `location` holds it.
+        location: country,
       })
       // auto-login after register
       await pb.collection('users').authWithPassword(email, password)
@@ -57,6 +58,16 @@ export function AuthProvider({ children }) {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  // Saves fields on the signed-in user's own record (the users update rule allows it) and refreshes the session.
+  const updateProfile = async (fields) => {
+    const current = pb.authStore.model
+    if (!current) throw new Error('Not signed in')
+    const updated = await pb.collection('users').update(current.id, fields)
+    pb.authStore.save(pb.authStore.token, updated)
+    setUser(updated)
+    return updated
   }
 
   const logout = () => {
@@ -72,6 +83,16 @@ export function AuthProvider({ children }) {
     // Prefer the SDK flow, but fall back to a full redirect if the SDK popup/iframe fails.
     try {
       const authData = await pb.collection('users').authWithOAuth2({ provider: 'google' })
+      // PocketBase's Google mapping fills only the username: save Google's name if the account has none yet.
+      const googleName = authData?.meta?.name
+      if (googleName && !authData.record?.name) {
+        try {
+          const updated = await pb.collection('users').update(authData.record.id, { name: googleName })
+          pb.authStore.save(pb.authStore.token, updated)
+        } catch (err) {
+          console.warn('Could not save the Google name', err)
+        }
+      }
       // update local state and close modal on success
       setUser(pb.authStore.model || authData.record || null)
       setIsOpen(false)
@@ -99,7 +120,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, login, register, logout, isOpen, openAuthModal, closeAuthModal, googleAuth }}
+      value={{ user, isLoading, login, register, logout, isOpen, openAuthModal, closeAuthModal, googleAuth, updateProfile }}
     >
       {children}
     </AuthContext.Provider>

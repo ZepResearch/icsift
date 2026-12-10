@@ -37,12 +37,14 @@ import {
   fetchRegistrations,
   fetchUpcomingConferences,
   fileUrl,
+  certificateBypass,
   hasEnded,
   shortDate,
   tidy,
 } from "@/lib/dashboard";
 import { downloadInvoice } from "@/lib/invoice";
 import CertificateDialog from "./CertificateDialog";
+import ProfileDialog, { profileIncomplete } from "./ProfileDialog";
 
 // The signed-in user's conference portal: a blue sidebar, a top bar with notifications and the account menu, a welcome
 // banner, the user's conferences (each with certificate, proceedings, agenda, speakers, highlights and photos), a
@@ -137,7 +139,20 @@ export default function DashboardContent() {
   const [certificates, reloadCertificates, setCertificates] = useCollection(fetchCertificates, userId);
   const [upcoming, reloadUpcoming] = useCollection(fetchUpcomingConferences, userId);
   const [certFor, setCertFor] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const view = useView();
+  const incomplete = signedIn && profileIncomplete(user);
+
+  // Suggest completing the profile once per browser session; "Skip for now" is remembered until the tab closes.
+  useEffect(() => {
+    if (!incomplete) return;
+    const key = `profile-prompted:${user.id}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    setProfileOpen(true);
+  }, [incomplete, user?.id]);
 
   if (!mounted) return <main className="min-h-screen bg-[#f3f6fb]" aria-busy="true" />;
   if (!signedIn) return <SignedOut onSignIn={openAuthModal} />;
@@ -148,8 +163,8 @@ export default function DashboardContent() {
   const fileOf = (record) => record.file && fileUrl(record, Array.isArray(record.file) ? record.file[0] : record.file, { download: 1 });
   const count = (state, value) => (state.status === "ok" ? value : state.status === "loading" ? "…" : "–");
   const stats = {
-    total: count(registrations, registrations.items.length),
-    upcoming: count(registrations, upcomingRegistrations),
+    myConferences: count(registrations, registrations.items.length),
+    futureConferences: count(upcoming, upcoming.items.length),
     publications: papers.status === "ok" && journals.status === "ok" ? publicationsCount : papers.status === "loading" || journals.status === "loading" ? "…" : "–",
   };
 
@@ -261,12 +276,16 @@ export default function DashboardContent() {
     conferences: myConferences(true),
     profile: (
       <div className="grid gap-5 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:items-start">
-        <ProfileCard name={displayName} email={user.email} stats={stats} focused />
+        <ProfileCard name={displayName} email={user.email} stats={stats} focused incomplete={incomplete} onEdit={() => setProfileOpen(true)} />
         <Panel icon={User} title="Account details">
           <dl className="grid gap-3 text-[15px] sm:grid-cols-2">
             {[
               ["Full name", displayName],
               ["Email", user.email],
+              ["Phone", user.phone_no || "—"],
+              ["Country", user.location || "—"],
+              ["Institution or organization", (user.researcher_type === "corporate" ? user.company : user.institution) || user.institution || user.company || "—"],
+              ["Designation", user.position || "—"],
               ["Member since", shortDate(user.created) || "—"],
               ["Account", "Zep Research"],
             ].map(([term, value]) => (
@@ -314,7 +333,7 @@ export default function DashboardContent() {
                   </Panel>
                 </div>
                 <div className="grid gap-5">
-                  <ProfileCard name={displayName} email={user.email} stats={stats} />
+                  <ProfileCard name={displayName} email={user.email} stats={stats} incomplete={incomplete} onEdit={() => setProfileOpen(true)} />
                   <FutureSpotlight state={upcoming} retry={reloadUpcoming} />
                 </div>
               </div>
@@ -332,6 +351,8 @@ export default function DashboardContent() {
           )}
         </div>
       </div>
+
+      <ProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} />
 
       <CertificateDialog
         registration={certFor}
@@ -631,6 +652,8 @@ function ConferenceRow({ registration, certificates, certificatesLoading, onCert
   const span = conferenceSpan(conference);
   const [, setTick] = useState(0);
   const ended = hasEnded(conference);
+  const bypass = !ended && certificateBypass(); // localhost only
+  const certificateOpen = ended || bypass;
 
   // Unlock the certificate by itself when its time comes, if the page is still open (timers cap at ~24 days).
   useEffect(() => {
@@ -696,8 +719,8 @@ function ConferenceRow({ registration, certificates, certificatesLoading, onCert
             <button
               type="button"
               onClick={onCertificate}
-              disabled={!ended || certificatesLoading}
-              title={ended ? (issued.length ? "Download certificate" : "Generate certificate") : certificateNote}
+              disabled={!certificateOpen || certificatesLoading}
+              title={certificateOpen ? (issued.some((c) => c.pdf) ? "Download certificate" : "Generate certificate") : certificateNote}
               className={`${TILE} disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0 disabled:hover:shadow-none`}
             >
               <Download aria-hidden="true" className="h-5 w-5 text-[#1a5fe0]" strokeWidth={2.4} />
@@ -713,7 +736,11 @@ function ConferenceRow({ registration, certificates, certificatesLoading, onCert
         </div>
       </div>
 
-      {!ended ? <p className="px-2 pt-2 text-[12.5px] text-[#6b7a99]">{certificateNote}</p> : null}
+      {bypass ? (
+        <p className="px-2 pt-2 text-[12.5px] font-semibold text-[#b86e00]">Localhost test: certificate unlocked before the conference ends. This still creates a real certificate record.</p>
+      ) : !ended ? (
+        <p className="px-2 pt-2 text-[12.5px] text-[#6b7a99]">{certificateNote}</p>
+      ) : null}
       {invoiceError ? (
         <p role="alert" className="px-2 pt-2 text-[13.5px] font-semibold text-[#d92d20]">
           {invoiceError}
@@ -728,10 +755,10 @@ function ConferenceRow({ registration, certificates, certificatesLoading, onCert
   );
 }
 
-function ProfileCard({ name, email, stats, focused = false }) {
+function ProfileCard({ name, email, stats, focused = false, incomplete = false, onEdit }) {
   const rows = [
-    ["Total Conferences", stats.total, CalendarDays, "#conferences"],
-    ["Upcoming", stats.upcoming, Star, "#conferences"],
+    ["My Conferences", stats.myConferences, CalendarDays, "#conferences"],
+    ["Future Conferences", stats.futureConferences, Star, "#future"],
     ["Publications", stats.publications, BookOpen, "#publications"],
   ];
   return (
@@ -743,13 +770,27 @@ function ProfileCard({ name, email, stats, focused = false }) {
         <div className="min-w-0">
           {focused ? <h1 className="truncate text-[21px] font-bold">{name}</h1> : <p className="truncate text-[21px] font-bold">{name}</p>}
           <p className="truncate text-[15px] text-[#4a5a7a]">{email}</p>
-          {focused ? null : (
+          {focused ? (
+            <button type="button" onClick={onEdit} className="mt-1.5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#1a5fe0] hover:underline">
+              Edit profile <ArrowRight aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+            </button>
+          ) : (
             <a href="#profile" className="mt-1.5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#1a5fe0] hover:underline">
               View Profile <ArrowRight aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
             </a>
           )}
         </div>
       </div>
+      {incomplete ? (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="mt-3 flex w-full items-center justify-between gap-3 rounded-lg border border-[#f7e0c5] bg-[#fdf6ec] px-3 py-2.5 text-left text-[14px] font-semibold text-[#9a5a00] transition hover:bg-[#fbeedb]"
+        >
+          Complete your profile
+          <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />
+        </button>
+      ) : null}
       <ul className="mt-3 grid gap-1">
         {rows.map(([label, value, Icon, href]) => (
           <li key={label}>

@@ -64,6 +64,11 @@ export function conferenceSpan(conference) {
   return { start, end, closes };
 }
 
+// Local testing only: on localhost / www.localhost / 127.0.0.1 the certificate opens before the conference ends.
+// Never true on the live site. Note that a certificate generated this way is still a real conf_certificates record.
+export const certificateBypass = () =>
+  typeof window !== "undefined" && /^((www\.)?localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+
 export const hasEnded = (conference) => {
   const span = conferenceSpan(conference);
   return Boolean(span && Date.now() >= span.closes.getTime());

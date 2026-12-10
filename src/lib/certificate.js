@@ -169,23 +169,24 @@ export function drawCertificate(canvas, data, assets, scale = 1.5) {
   ctx.lineWidth = 1.5;
   ctx.strokeRect(58, 58, CERT_W - 116, CERT_H - 116);
 
-  // Logos: organiser left, conference centre, CPD right (optional).
-  contain(ctx, logos.organiser, 110, 96, 400, 96);
+  // Logos: conference (logo and short name) left, organiser (Zep Research) right, CPD centre (optional).
   const confLogo = 120;
-  ctx.font = `400 64px ${fonts.display}`;
-  const shortWidth = ctx.measureText(data.shortForm).width;
-  const blockWidth = confLogo + 22 + shortWidth;
-  const bx = (data.cpdHours ? mid : mid + 40) - blockWidth / 2;
+  const bx = 110;
   contain(ctx, logos.conference, bx, 82, confLogo, confLogo);
+  ctx.font = `400 64px ${fonts.display}`;
   ctx.fillStyle = INK;
   ctx.textAlign = "left";
   ctx.fillText(data.shortForm, bx + confLogo + 22, 166);
+  contain(ctx, logos.organiser, CERT_W - 110 - 400, 96, 400, 96, "right");
   if (data.cpdHours && logos.cpd) {
-    contain(ctx, logos.cpd, 1150, 82, 124, 124, "center");
     ctx.font = sans(28, 700);
+    const textWidth = Math.max(ctx.measureText(`${data.cpdHours} CPD`).width, ctx.measureText("credit hours").width);
+    const cx = mid - (124 + 16 + textWidth) / 2;
+    contain(ctx, logos.cpd, cx, 82, 124, 124, "center");
     ctx.fillStyle = INK;
-    ctx.fillText(`${data.cpdHours} CPD`, 1290, 138);
-    ctx.fillText("credit hours", 1290, 172);
+    ctx.textAlign = "left";
+    ctx.fillText(`${data.cpdHours} CPD`, cx + 140, 138);
+    ctx.fillText("credit hours", cx + 140, 172);
   }
 
   // Title.
@@ -290,7 +291,35 @@ export function drawCertificate(canvas, data, assets, scale = 1.5) {
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
-export function downloadCertificatePdf(canvas, data) {
+// The drawn certificate as a PDF blob (stored in PocketBase, then downloaded).
+export const certificatePdfBlob = (canvas) => canvasToPdf(canvas, { orientation: "landscape" });
+
+export function saveCertificateFile(blob, data) {
   const safe = data.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "certificate";
-  downloadBlob(canvasToPdf(canvas, { orientation: "landscape" }), `${data.shortForm}-certificate-${safe}.pdf`);
+  downloadBlob(blob, `${data.shortForm}-certificate-${safe}.pdf`);
+}
+
+export function downloadCertificatePdf(canvas, data) {
+  const blob = certificatePdfBlob(canvas);
+  saveCertificateFile(blob, data);
+  return blob;
+}
+
+// Saves the generated PDF to conf_certificates.pdf through /api/certificate/store (users cannot update that
+// collection directly). Returns { record } when stored, or { error } with the reason it was not.
+export async function storeCertificatePdf(record, blob, token) {
+  if (!record?.id || !blob) return { error: "Nothing to store." };
+  if (record.pdf) return { record };
+  const body = new FormData();
+  body.append("certificate", record.id);
+  body.append("pdf", blob, `${record.certificate_no || "certificate"}.pdf`);
+  try {
+    const response = await fetch("/api/certificate/store", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(response.status === 404 ? "The save service is not deployed on this site yet (/api/certificate/store)." : data.error || `HTTP ${response.status}`);
+    return { record: data.record };
+  } catch (error) {
+    console.error("[certificate] PDF not stored:", error?.message);
+    return { error: error?.message || "Unknown error." };
+  }
 }
