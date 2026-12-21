@@ -1,7 +1,11 @@
-import PocketBase from "pocketbase"
+import PocketBase, { BaseAuthStore } from "pocketbase"
 
-// Initialize PocketBase
-export const pb = new PocketBase(process.env.NEXT_PUBLIC_POCKETBASE_URL)
+// Initialize PocketBase for public conference data with an isolated, empty auth store.
+// Without this, PocketBase's default LocalAuthStore reads the same "pocketbase_auth" localStorage key
+// used by zep-pocketbase.js (admin.zepresearch.com) and sends a foreign JWT to conference.pockethost.io,
+// causing 401 errors on every public collection request when a user is signed in.
+export const ICSIFT_PB_URL = (process.env.NEXT_PUBLIC_POCKETBASE_URL || "https://conference.pockethost.io").trim().replace(/\/+$/, "")
+export const pb = new PocketBase(ICSIFT_PB_URL, new BaseAuthStore())
 
 
 export function getPocketBaseClient() {
@@ -59,7 +63,7 @@ export async function fetchConferenceData() {
 
   try {
     // Check if PocketBase URL is configured
-    if (!process.env.NEXT_PUBLIC_POCKETBASE_URL) {
+    if (!ICSIFT_PB_URL) {
       console.warn("PocketBase URL not configured, using fallback data")
       return getFallbackData()
     }

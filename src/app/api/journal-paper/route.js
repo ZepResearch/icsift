@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import PocketBase from "pocketbase"
 import { resend } from "@/lib/resend"
 import { getUserEmailTemplate, getAdminEmailTemplate } from "@/emails/journal-templates"
-import { getJournalById } from "@/lib/pocketbase"
+import { ICSIFT_PB_URL, getJournalById } from "@/lib/pocketbase"
 import { JOURNAL_MATCH_ID, JOURNAL_MATCH_TITLE } from "@/lib/journals"
 import { JOURNAL_FILE_EXTENSIONS, MAX_FILE_BYTES, fileProblem, validateJournalSubmission } from "@/lib/paper-submission"
 import {
@@ -78,7 +78,7 @@ export async function POST(request) {
   const makeFile = () => new File([fileBytes], file.name, { type: file.type || "application/octet-stream" })
 
   // 5. Store in the ICSIFT PocketBase.
-  const pb = new PocketBase(process.env.NEXT_PUBLIC_POCKETBASE_URL)
+  const pb = new PocketBase(ICSIFT_PB_URL)
   let record
   try {
     const pbFormData = new FormData()

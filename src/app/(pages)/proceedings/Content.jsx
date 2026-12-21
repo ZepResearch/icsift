@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { pb } from "@/lib/pocketbase";
+import { ICSIFT_PB_URL, pb } from "@/lib/pocketbase";
 import { CallBand, Field, PageHero } from "@/components/signal/page";
 
 const fileUrl = (record, filename) =>
-  filename ? `${process.env.NEXT_PUBLIC_POCKETBASE_URL}/api/files/${record.collectionId}/${record.id}/${filename}` : null;
+  filename ? `${ICSIFT_PB_URL}/api/files/${record.collectionId}/${record.id}/${filename}` : null;
 
 const organisersOf = (record) =>
   record.organized_by ? record.organized_by.split(",").map((o) => o.trim()).filter(Boolean) : [];

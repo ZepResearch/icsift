@@ -45,6 +45,6 @@ export function matchSpeaker(agendaName, speakers = []) {
 
 export function getSpeakerImageUrl(speaker) {
   if (!speaker?.image) return null
-  const base = process.env.NEXT_PUBLIC_POCKETBASE_URL
+  const base = (process.env.NEXT_PUBLIC_POCKETBASE_URL || "https://conference.pockethost.io").trim().replace(/\/+$/, "")
   return `${base}/api/files/${speaker.collectionId}/${speaker.id}/${speaker.image}`
 }

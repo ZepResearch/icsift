@@ -6,7 +6,7 @@ import { ArrowRight, FileText, Download, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import Link from "next/link"
-import PocketBase from 'pocketbase'
+import PocketBase, { BaseAuthStore } from 'pocketbase'
 import { motion } from "framer-motion"
 import { CONFERENCE } from "@/constants/conference"
 
@@ -19,7 +19,7 @@ export default function AboutConference() {
     const fetchMaterials = async () => {
       try {
         setIsLoading(true)
-        const pb = new PocketBase('https://conference.pockethost.io')
+        const pb = new PocketBase('https://conference.pockethost.io', new BaseAuthStore())
         
         // Fetch all download materials sorted by creation date
         const records = await pb.collection('ICSIFT_download_material').getFullList({

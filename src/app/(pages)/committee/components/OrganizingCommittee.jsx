@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { pb } from "@/lib/pocketbase";
+import { ICSIFT_PB_URL, pb } from "@/lib/pocketbase";
 import { CONFERENCE } from "@/constants/conference";
 import { ActionPair, CallBand, Field, LEAD, PageHero } from "@/components/signal/page";
 
-const photoOf = (m) => `${process.env.NEXT_PUBLIC_POCKETBASE_URL}/api/files/${m.collectionId}/${m.id}/${m.img}`;
+const photoOf = (m) => `${ICSIFT_PB_URL}/api/files/${m.collectionId}/${m.id}/${m.img}`;
 
 const initialsOf = (name = "") =>
   name
