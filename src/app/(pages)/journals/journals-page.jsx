@@ -5,7 +5,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { CallBand, Field, PageHero } from "@/components/signal/page";
-import { INDEX_TABS, coverOf, indexName } from "@/lib/journals";
+import SigButton from "@/components/signal/SigButton";
+import { INDEX_TABS, JOURNAL_MATCH_ID, coverOf, indexName } from "@/lib/journals";
+
+function MatchCta({ className = "" }) {
+  return (
+    <div className={`flex flex-col gap-4 border-l-4 border-[var(--line)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5 ${className}`}>
+      <div>
+        <p className="text-[18px] font-semibold leading-snug">Can&apos;t find a suitable journal for your paper?</p>
+        <p className="mt-1 text-[15.5px] text-[var(--muted)]">
+          Send us your manuscript and our team will recommend a matching indexed journal.
+        </p>
+      </div>
+      <SigButton href={`/journals/${JOURNAL_MATCH_ID}`} tone="dark" className="shrink-0 sm:self-center">
+        Request a journal match
+      </SigButton>
+    </div>
+  );
+}
 
 export default function JournalsPageClient({ journals }) {
   const [active, setActive] = useState("all");
@@ -73,6 +90,7 @@ export default function JournalsPageClient({ journals }) {
         <h2 id="index-title" className="sig-h2">
           Journals
         </h2>
+        <MatchCta className="mt-8" />
         <div role="tablist" aria-label="Filter by index" className="mt-8 flex flex-wrap gap-2">
           {tabs.map(([value, label], index) => (
             <button
@@ -141,6 +159,7 @@ export default function JournalsPageClient({ journals }) {
             </ol>
           )}
         </div>
+        <MatchCta className="mt-10" />
       </Field>
 
       <CallBand

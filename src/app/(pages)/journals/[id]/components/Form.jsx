@@ -20,7 +20,7 @@ const ACCEPT = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ].join(",");
 
-export default function PaperSubmissionForm({ journalId, journalTitle }) {
+export default function PaperSubmissionForm({ journalId, journalTitle, isMatchRequest = false }) {
   const { user, openAuthModal } = useAuth();
   const router = useRouter();
   const recaptchaRef = useRef(null);
@@ -40,8 +40,8 @@ export default function PaperSubmissionForm({ journalId, journalTitle }) {
       <div>
         <h3 className="sig-display text-[clamp(2rem,1.5rem+1.6vw,3rem)]">Sign in to submit</h3>
         <p className="mt-4 max-w-[38rem] text-[18px] text-[var(--muted)]">
-          Submissions are tied to your Zep Research account, so you can track their status later. Create an account or sign in
-          to send your paper to {journalTitle}.
+          Submissions are tied to your Zep Research account, so you can track their status later. Create an account or sign in{" "}
+          {isMatchRequest ? "to request a journal match for your paper." : `to send your paper to ${journalTitle}.`}
         </p>
         <button type="button" onClick={() => openAuthModal()} data-primary className="herb-btn mt-8 w-full sm:max-w-[22rem]">
           <span>Sign in or create an account</span>
@@ -130,7 +130,7 @@ export default function PaperSubmissionForm({ journalId, journalTitle }) {
 
       <div className="herb-label">
         <dl className="grid grid-cols-[7.5rem_1fr] gap-3 px-4 py-3 max-sm:grid-cols-1 max-sm:gap-0.5">
-          <dt>Submitting to</dt>
+          <dt>{isMatchRequest ? "Request type" : "Submitting to"}</dt>
           <dd>{journalTitle}</dd>
         </dl>
       </div>
@@ -177,7 +177,16 @@ export default function PaperSubmissionForm({ journalId, journalTitle }) {
           className="herb-input cursor-pointer file:mr-4 file:cursor-pointer file:border-0 file:bg-[var(--cream-deep)] file:px-3 file:py-1.5 file:text-[15px] file:font-semibold file:transition-colors hover:file:bg-[var(--forest)] hover:file:text-[var(--signal)]"
         />
       </Field>
-      <Field id="message" label="Message to the editors, optional" error={err("message")} hint="Anything the editors should know about your submission.">
+      <Field
+        id="message"
+        label="Message to the editors, optional"
+        error={err("message")}
+        hint={
+          isMatchRequest
+            ? "Share your preferred index (e.g. Scopus, WoS, ABDC), subject area, or timeline."
+            : "Anything the editors should know about your submission."
+        }
+      >
         <textarea {...text("message", { rows: 4, className: "herb-input resize-y" })} aria-describedby={describedBy("message", err("message"), true)} />
       </Field>
 
@@ -191,7 +200,7 @@ export default function PaperSubmissionForm({ journalId, journalTitle }) {
           </>
         )}
         <button type="submit" disabled={submitting} data-primary className="herb-btn mt-6 w-full disabled:cursor-wait disabled:opacity-70 sm:max-w-[22rem]">
-          <span>{submitting ? "Submitting…" : "Submit paper"}</span>
+          <span>{submitting ? "Submitting…" : isMatchRequest ? "Request a journal match" : "Submit paper"}</span>
           <ArrowUpRight aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
         </button>
         <p className="herb-muted mt-3 text-[14px]">You will get a confirmation email once your paper is received.</p>

@@ -3,6 +3,7 @@ import PocketBase from "pocketbase"
 import { resend } from "@/lib/resend"
 import { getUserEmailTemplate, getAdminEmailTemplate } from "@/emails/journal-templates"
 import { getJournalById } from "@/lib/pocketbase"
+import { JOURNAL_MATCH_ID, JOURNAL_MATCH_TITLE } from "@/lib/journals"
 import { JOURNAL_FILE_EXTENSIONS, MAX_FILE_BYTES, fileProblem, validateJournalSubmission } from "@/lib/paper-submission"
 import {
   checkRecaptcha,
@@ -48,13 +49,20 @@ export async function POST(request) {
   if (!captcha.ok) return fail(captcha.status, captcha.message)
 
   // 2. Sign-in, checked with PocketBase. The user id comes from that check, never from the request body.
-  const { user } = await verifyZepUser(String(formData.get("auth_token") || ""))
+  //    The returned client keeps the verified token, so writes to ZEP PocketBase run as that user.
+  const { user, client: zepPb } = await verifyZepUser(String(formData.get("auth_token") || ""))
   if (!user) return fail(401, "Your session has expired. Sign in again, then submit.")
 
   // 3. The journal is looked up on the server, so its name cannot be forged and hidden journals cannot be targeted.
   const journalId = String(formData.get("journal_id") || "")
-  const journal = JOURNAL_ID.test(journalId) ? await getJournalById(journalId) : null
-  if (!journal || journal.not_visible) return fail(404, "This journal is not accepting submissions. Choose another from the journals list.")
+  let journalTitle
+  if (journalId === JOURNAL_MATCH_ID) {
+    journalTitle = JOURNAL_MATCH_TITLE
+  } else {
+    const journal = JOURNAL_ID.test(journalId) ? await getJournalById(journalId) : null
+    if (!journal || journal.not_visible) return fail(404, "This journal is not accepting submissions. Choose another from the journals list.")
+    journalTitle = journal.title || "Untitled journal"
+  }
 
   // 4. Fields and file.
   const { values, errors } = validateJournalSubmission(Object.fromEntries(formData.entries()))
@@ -64,7 +72,10 @@ export async function POST(request) {
   else if (!(await sniffDocument(file))) errors.file = "That file is not a valid PDF or Word document. Save it again and re-upload."
   if (Object.keys(errors).length) return fail(422, "Some fields need attention.", errors)
 
-  const data = { ...values, journal_name: journal.title || "Untitled journal", user: user.id }
+  const data = { ...values, journal_name: journalTitle, user: user.id }
+  // Buffer once so both PocketBase uploads get a fresh, unread File.
+  const fileBytes = await file.arrayBuffer()
+  const makeFile = () => new File([fileBytes], file.name, { type: file.type || "application/octet-stream" })
 
   // 5. Store in the ICSIFT PocketBase.
   const pb = new PocketBase(process.env.NEXT_PUBLIC_POCKETBASE_URL)
@@ -72,25 +83,26 @@ export async function POST(request) {
   try {
     const pbFormData = new FormData()
     Object.entries(data).forEach(([key, value]) => pbFormData.append(key, value))
-    pbFormData.append("file", file)
+    pbFormData.append("file", makeFile())
     record = await pb.collection("ICSIFT_journal_form_submission").create(pbFormData)
   } catch (error) {
-    console.error("[journal-paper] ICSIFT PocketBase create failed:", error?.response?.data || error?.message)
+    console.error("[journal-paper] ICSIFT PocketBase create failed:", error?.status, error?.response?.data || error?.message)
     return fail(500, "Your paper could not be saved just now. Please try again, or email it to info@icsift.com.")
   }
 
   const stored = Array.isArray(record.file) ? record.file[0] : record.file
   const fileUrl = stored ? pb.files.getURL(record, stored, { download: 1 }) : ""
 
-  // 6. Mirror to the ZEP PocketBase. A failure here does not fail the submission.
+  // 6. Mirror to the ZEP PocketBase as the signed-in user. A failure here does not fail the submission.
+  const zepStatus = { attempted: true, success: false }
   try {
-    const zepPb = new PocketBase(process.env.NEXT_PUBLIC_PB_URL || "https://admin.zepresearch.com")
     const zepFormData = new FormData()
     Object.entries({ ...data, status: "pending" }).forEach(([key, value]) => zepFormData.append(key, value))
-    zepFormData.append("file", file)
+    zepFormData.append("file", makeFile())
     await zepPb.collection("paper_form_submission").create(zepFormData)
+    zepStatus.success = true
   } catch (error) {
-    console.error("[journal-paper] ZEP PocketBase create failed:", error?.response?.data || error?.message)
+    console.error("[journal-paper] ZEP PocketBase create failed:", error?.status, error?.response?.data || error?.message)
   }
 
   // 7. Emails, with every user-supplied value HTML-escaped. Failures are logged, not returned.
@@ -112,5 +124,5 @@ export async function POST(request) {
   ])
   results.forEach((r) => r.status === "rejected" && console.error("[journal-paper] Email failed:", r.reason))
 
-  return NextResponse.json({ success: true, message: "Paper submitted successfully" })
+  return NextResponse.json({ success: true, message: "Paper submitted successfully", zep: zepStatus })
 }
